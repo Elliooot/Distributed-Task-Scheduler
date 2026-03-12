@@ -1,0 +1,93 @@
+syntax = "proto3";
+package api.scheduler.v1;
+option go_package = "Distributed-Task-Scheduler/api/proto/scheduler;scheduler";
+
+import "google/protobuf/empty.proto";
+
+enum TaskType {
+    TASK_TYPE_UNSPECIFIED = 0;
+    TASK_TYPE_SHELL = 1;
+    TASK_TYPE_HTTP = 2;
+    TASK_TYPE_FUNC = 3;
+}
+
+enum TaskStatus {
+    TASK_STATUS_UNSPECIFIED = 0;
+    TASK_STATUS_PENDING = 1;
+    TASK_STATUS_RUNNING = 2;
+    TASK_STATUS_SUCCESS = 3;
+    TASK_STATUS_FAILED = 4;
+}
+
+service ControlService {
+    rpc AddTask(AddTaskRequest) returns (AddTaskResponse);
+    rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
+    rpc SearchTask(SearchTaskRequest) returns (SearchTaskResponse);
+}
+
+message TaskInfo {
+    uint64 task_id = 1;
+    string name = 2;
+    string cron_expr = 3; // Format: "0 * * * *"
+    TaskType task_type = 4;
+    string payload = 5;
+    int64 timeout_seconds = 6;
+}
+
+message AddTaskRequest {
+    string name = 1;
+    string cron_expr = 2;
+    TaskType task_type = 3;
+    string payload = 4;
+    int64 timeout_seconds = 5;
+}
+
+message AddTaskResponse {
+    uint64 task_id = 1;
+    TaskStatus task_status = 2;
+}
+
+message DeleteTaskRequest {
+    uint64 task_id = 1;
+}
+
+message DeleteTaskResponse {
+    uint64 task_id = 1;
+    TaskStatus task_status = 2;
+}
+
+message SearchTaskRequest {
+    uint64 task_id = 1;
+}
+
+message SearchTaskResponse {
+    TaskInfo task_info = 1;
+    TaskStatus task_status = 2;
+}
+
+service WorkerService {
+    rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
+}
+
+message AssignTaskRequest {
+    uint64 worker_id = 1;
+    TaskType task_type = 2;
+    string payload = 3;
+    int64 timeout_seconds = 4;
+}
+
+message AssignTaskResponse {
+    bool accepted = 1;
+    string msg = 2;
+}
+
+service ReportService {
+    rpc ReportStatus(ReportStatusRequest) returns (google.protobuf.Empty);
+}
+
+message ReportStatusRequest {
+    uint64 task_id = 1;
+    uint64 worker_id = 2;
+    TaskStatus task_result = 3;
+    string log = 4;
+}
